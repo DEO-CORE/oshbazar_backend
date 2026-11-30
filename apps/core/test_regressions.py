@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 
 from apps.billing.models import BillingPeriod, Charge, LedgerEntry
 from apps.billing.services import consumption_history, create_charge_for_reading, recalculate_charge, user_balance
-from apps.core.testing import make_tenant, make_trade_point, make_meter, make_tariff, grant_access
+from apps.core.testing import make_controller, make_tenant, make_trade_point, make_meter, make_tariff, grant_access
 from apps.integrations.clients import Http1CClient
 from apps.payments.models import Payment
 from apps.payments.services import initiate_payment, PaymentError, process_webhook
@@ -183,6 +183,40 @@ class InnLoginTests(TestCase):
             format='json',
         )
         self.assertEqual(response.status_code, 400)
+
+    def test_tenant_logs_in_by_inn_without_pin(self):
+        response = self.client.post(
+            '/api/v1/auth/login/', {'identifier': '99000000000777'}, format='json'
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('access', response.data)
+
+    def test_unknown_inn_is_rejected(self):
+        response = self.client.post(
+            '/api/v1/auth/login/', {'identifier': '99000000000999'}, format='json'
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_blocked_tenant_cannot_log_in(self):
+        self.user.is_blocked = True
+        self.user.save(update_fields=['is_blocked'])
+        response = self.client.post(
+            '/api/v1/auth/login/', {'identifier': '99000000000777'}, format='json'
+        )
+        self.assertNotEqual(response.status_code, 200)
+
+    def test_staff_still_needs_pin(self):
+        make_controller(inn='99000000000888')
+        no_pin = self.client.post(
+            '/api/v1/auth/login/', {'identifier': '99000000000888'}, format='json'
+        )
+        self.assertNotEqual(no_pin.status_code, 200)
+        with_pin = self.client.post(
+            '/api/v1/auth/login/',
+            {'identifier': '99000000000888', 'pin': '1234'},
+            format='json',
+        )
+        self.assertEqual(with_pin.status_code, 200)
 
     def test_inn_must_be_14_digits(self):
         from django.core.exceptions import ValidationError as DjangoValidationError

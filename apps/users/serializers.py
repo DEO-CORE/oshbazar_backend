@@ -35,7 +35,15 @@ class LoginSerializer(serializers.Serializer):
     identifier = serializers.CharField(
         label=_("ИНН"), max_length=150, help_text=_("ИНН пользователя (14 цифр)")
     )
-    pin = serializers.CharField(label=_("ПИН-код"), max_length=6, min_length=4, write_only=True)
+    pin = serializers.CharField(
+        label=_("ПИН-код"),
+        max_length=6,
+        min_length=4,
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        help_text=_("Только для сотрудников. Арендаторы входят по ИНН без ПИН-кода."),
+    )
 
     def validate_identifier(self, value: str) -> str:
         value = (value or "").strip()
@@ -44,11 +52,12 @@ class LoginSerializer(serializers.Serializer):
         return value
 
     def validate_pin(self, value: str) -> str:
-        pin_validator(value)
+        if value:
+            pin_validator(value)
         return value
 
     def validate(self, attrs: dict) -> dict:
-        attrs["user"] = authenticate_pin(attrs["identifier"], attrs["pin"])
+        attrs["user"] = authenticate_pin(attrs["identifier"], attrs.get("pin") or None)
         return attrs
 
 
