@@ -24,7 +24,8 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings.prod
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
       DJANGO_DEBUG: "false"
-      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      # 10.0.2.2 — адрес компьютера из эмулятора Android.
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,10.0.2.2}
       DB_ENGINE: django.db.backends.postgresql
       DB_NAME: ${DB_NAME:-osh_bazar}
       DB_USER: ${DB_USER:-osh_bazar}
@@ -32,9 +33,12 @@ services:
       DB_HOST: db
       DB_PORT: "5432"
       REQUIRE_POSTGRES: "true"
+      # Значения по умолчанию — для локального HTTP. На сервере с HTTPS задайте true
+      # и SECURE_HSTS_SECONDS=31536000.
       SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-false}
-      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
-      CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-true}
+      SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-0}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-false}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-change-me-webhook-secret}
       PAYMENT_CURRENCY: ${PAYMENT_CURRENCY:-KGS}
       PAYMENT_SANDBOX_ENABLED: ${PAYMENT_SANDBOX_ENABLED:-false}
